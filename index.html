@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>XX.ai</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0f1115">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="XX.ai">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+  html, body { margin: 0; height: 100%; background: #0f1115; color: #e8ecf4; font-family: system-ui, sans-serif; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #0f1115; }
+  #setup { display: none; padding: 24px; max-width: 520px; margin: 0 auto; }
+  #setup input { width: 100%; padding: 10px; margin: 8px 0; border-radius: 8px; border: 1px solid #2c3340; background: #1f242e; color: inherit; font-size: 16px; }
+  #setup button { padding: 10px 16px; border-radius: 8px; border: 0; background: #6b7cff; color: #fff; font-size: 16px; }
+</style>
+</head>
+<body>
+<div id="setup">
+  <h2>XX.ai setup</h2>
+  <p>Paste your Apps Script web app URL (the one ending in <code>/exec</code>). It is saved on this device.</p>
+  <input id="u" placeholder="https://script.google.com/macros/s/.../exec">
+  <button onclick="saveUrl()">Save</button>
+</div>
+<iframe id="app" allow="clipboard-write; clipboard-read; web-share; fullscreen" referrerpolicy="no-referrer-when-downgrade"></iframe>
+<script>
+  // >>> Your Apps Script deployment URL. Check it is exactly the one you use today.
+  const DEFAULT_EXEC_URL = 'https://script.google.com/macros/s/AKfycbz4pX91mlcs5HcOHwskL9Xp_yujp_SjPLvrGQpzGO6olGzmUWtBNKW26TUdFM7sdSBShA/exec';
+
+  const frame = document.getElementById('app');
+  const getUrl = () => { try { return localStorage.getItem('xxai_exec_url') || DEFAULT_EXEC_URL; } catch (e) { return DEFAULT_EXEC_URL; } };
+  function saveUrl() {
+    const v = document.getElementById('u').value.trim();
+    if (!/^https:\/\/script\.google\.com\/.+\/exec/.test(v)) return alert('That does not look like an /exec URL.');
+    try { localStorage.setItem('xxai_exec_url', v); } catch (e) {}
+    location.href = location.pathname;
+  }
+  function buildSrc(bust) {
+    const q = new URLSearchParams(location.search);
+    q.delete('setup');
+    q.set('wrapper', location.origin + location.pathname);
+    if (bust) q.set('_t', Date.now());
+    return getUrl() + '?' + q.toString();
+  }
+  function load(bust) { frame.src = buildSrc(bust); }
+
+  if (new URLSearchParams(location.search).has('setup')) {
+    document.getElementById('setup').style.display = 'block';
+    frame.style.display = 'none';
+  } else {
+    load(false);
+  }
+
+  window.addEventListener('message', e => {
+    let host = '';
+    try { host = new URL(e.origin).hostname; } catch (_) { return; }
+    if (!(host === 'script.google.com' || host.endsWith('.googleusercontent.com'))) return;
+    if (e.data && e.data.xxai === 'reload') load(true);
+  });
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
